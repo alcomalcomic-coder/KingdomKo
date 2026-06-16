@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кингдом КО — Тактический Текстовый Симулятор</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-bg: #0b0c10;
+            --color-surface: #1f2833;
+            --color-primary: #d6b57a;
+            --color-secondary: #b78b4d;
+            --color-text: #c5c6c7;
+            --color-muted: #86c232;
+            --color-danger: #ff4d4d;
+            --color-win: #2ecc71;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--color-bg);
+            color: var(--color-text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-image: linear-gradient(rgba(11, 12, 16, 0.85), rgba(11, 12, 16, 0.85)), 
+                              url('https://i.postimg.cc/fLK5VHFB/bacd627c-46dc-4eb1-91f7-f4940596a04a.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 1100px;
+            background: rgba(31, 40, 51, 0.92);
+            border: 2px solid var(--color-primary);
+            box-shadow: 0 0 25px rgba(102, 252, 241, 0.3);
+            border-radius: 8px;
+            padding: 25px;
+            margin: 20px;
+            backdrop-filter: blur(4px);
+        }
+
+        h1, h2, h3 { font-family:'Orbitron',sans-serif;
+            color: var(--color-primary);
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(102, 252, 241, 0.5);
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        /* Lore & Intro Styling */
+        .intro-text, .report-text, .ending-text {
+            line-height: 1.6;
+            font-size: 15px;
+            text-align: justify;
+            margin-bottom: 20px;
+            white-space: pre-line;
+        }
+
+        .btn {
+            background: transparent;
+            color: var(--color-primary);
+            border: 1px solid var(--color-primary);
+            padding: 12px 24px;
+            font-size: 14px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+            display: block;
+            margin: 15px auto;
+            border-radius: 4px;
+            font-weight: bold;
+            box-shadow: 0 0 5px rgba(102, 252, 241, 0.2);
+        }
+
+        .btn:hover {
+            background: var(--color-primary);
+            color: var(--color-bg);
+            box-shadow: 0 0 15px var(--color-primary);
+        }
+
+        .btn:disabled {
+            border-color: #444;
+            color: #444;
+            cursor: not-allowed;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        /* Core Game Layout */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 2px dashed var(--color-primary);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+
+        .hud-item span {
+            color: var(--color-secondary);
+            font-weight: bold;
+        }
+
+        /* Roster Matrix Grid */
+        .roster-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .agent-card {
+            background: rgba(11, 12, 16, 0.7);
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .agent-card:hover {
+            border-color: var(--color-secondary);
+            transform: translateY(-2px);
+        }
+
+        .agent-card.selected {
+            border: 2px solid var(--color-primary);
+            box-shadow: 0 0 12px rgba(102, 252, 241, 0.4);
+            background: rgba(31, 40, 51, 0.5);
+        }
+
+        .agent-card.absent {
+            opacity: 0.4;
+            pointer-events: none;
+            border-color: var(--color-danger);
+        }
+
+        .agent-avatar {
+            width: 75px;
+            height: 75px;
+            border-radius: 50%;
+            border: 2px solid var(--color-secondary);
+            margin: 0 auto 8px auto;
+            object-fit: cover;
+            display: block;
+        }
+
+        .agent-name {
+            font-size: 16px;
+            color: #fff;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .agent-quote {
+            font-size: 11px;
+            font-style: italic;
+            color: #aaa;
+            margin-bottom: 8px;
+            min-height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 4px;
+        }
+
+        .agent-stats {
+            font-size: 13px;
+            display: flex;
+            justify-content: space-around;
+            background: rgba(0,0,0,0.3);
+            padding: 4px;
+            border-radius: 4px;
+        }
+
+        /* Event Display Layout */
+        .event-box {
+            background: rgba(11, 12, 16, 0.85);
+            border: 1px solid var(--color-secondary);
+            padding: 20px;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+
+        .event-choices {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .choice-btn {
+            background: rgba(31, 40, 51, 0.6);
+            border: 1px solid #555;
+            color: #fff;
+            padding: 12px;
+            text-align: left;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        .choice-btn:hover {
+            border-color: var(--color-primary);
+            background: rgba(102, 252, 241, 0.1);
+        }
+
+        /* Visual Outcome Banner Images */
+        .outcome-img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            max-height: 320px;
+            margin: 15px auto;
+            border-radius: 6px;
+            border: 1px solid var(--color-primary);
+        }
+
+        /* Audio Control Toggler */
+        #audio-toggle {
+            position: fixed;
+            bottom: 15px;
+            right: 15px;
+            background: rgba(11, 12, 16, 0.8);
+            border: 1px solid var(--color-primary);
+            color: var(--color-primary);
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 12px;
+            border-radius: 4px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+
+    <button id="audio-toggle" onclick="toggleAudio()">🎵 Звук: ВЫКЛ</button>
+
+    <div id="game-container">
+        
+        <!-- SCREEN 1: INTRO & LORE -->
+        <div id="screen-intro" class="screen active">
+            <h1>КИНГДОМ КО</h1>
+            <h3>Стратегическая Операция Альфа-Земли</h3>
+            <div class="intro-text">
+                Добро пожаловать, Командир. Наш мир — <strong>Альфа-Земля</strong> — находится на грани тотальной аннигиляции. Агрессоры с параллельной реальности, <strong>Омега-Земли</strong>, открыли пространственные разломы и ведут планомерную зачистку наших Радианитовых хранилищ. 
+                
+                Ваша задача: в течение <strong>10 критических дней</strong> удерживать склады под нашим контролем. Каждый день вам предстоит отправлять на боевое задание ровно <strong>5 операторов</strong>.
+                
+                <strong>ВАЖНЫЕ ИНСТРУКЦИИ:</strong>
+                • <strong>Настроение агентов</strong> отображается смайликами, но скрывает 10-балльную шкалу. Если настроение падает до 0, агент дезертирует из ростера.
+                • <strong>Скрытая Жесткость</strong> — истинный боевой потенциал агента. Вы не видите эту базовую цифру напрямую, ориентируйтесь по текстовым досье и цитатам.
+                • <strong>Показатель Вайба</strong> — динамический множитель. Синергия между любимыми напарниками добавляет временные баллы к Жесткости на текущую миссию! Несовместимые агенты руинят показатели друг друга.
+                • <strong>Диплом Ромео:</strong> Каждые 3 дня (3, 6, 9) Ромео покидает базу ради защиты диплома. Сберегите его настроение на отметке ≥8 к финалу, чтобы он сдал его успешно!
+                • Если в пуле останется меньше 5 боеспособных агентов — наступит автоматическое <strong>поражение в войне</strong> из-за нехватки личного состава.
+            </div>
+            <button class="btn" onclick="startGame()">Инициализировать командный интерфейс</button>
+        </div>
+
+        <!-- SCREEN 2: MAIN ROSTER SELECTION -->
+        <div id="screen-roster" class="screen">
+            <div class="hud">
+                <div class="hud-item">ДЕНЬ: <span id="hud-day">1</span> / 10</div>
+                <div class="hud-item">ПОБЕДЫ: <span id="hud-wins">0</span></div>
+                <div class="hud-item">ПОРАЖЕНИЯ: <span id="hud-losses">0</span></div>
+                <div class="hud-item">ВЫБРАНО: <span id="hud-selected-count">0</span> / 5</div>
+            </div>
+            <h2>Сбор Штурмового Отряда</h2>
+            <p style="text-align:center; margin-bottom: 15px; font-size:13px; color:#aaa;">Кликните по 5 агентам для отправки на операцию. Обращайте внимание на текущий вайб!</p>
+            
+            <div class="roster-grid" id="roster-container"></div>
+            
+            <button class="btn" id="launch-mission-btn" disabled onclick="processMission()">Отправить отряд в сектор разлома</button>
+        </div>
+
+        <!-- SCREEN 3: MISSION REPORT -->
+        <div id="screen-report" class="screen">
+            <h2 id="report-title">Отчет об Операции</h2>
+            <img id="report-img" class="outcome-img" src="" alt="Outcome">
+            <div class="report-text" id="report-content"></div>
+            <button class="btn" id="report-next-btn" onclick="nextStepAfterMission()">Продолжить</button>
+        </div>
+
+        <!-- SCREEN 4: RANDOM EVENTS -->
+        <div id="screen-event" class="screen">
+            <h2>Внештатная Ситуация на Базе</h2>
+            <div class="event-box">
+                <div class="intro-text" id="event-description" style="color: #fff; font-weight: bold;"></div>
+                <div class="event-choices" id="event-choices-box"></div>
+            </div>
+            <div id="event-result-box" class="event-box" style="display:none; border-color: var(--color-win);">
+                <div class="intro-text" id="event-result-text"></div>
+                <button class="btn" onclick="closeEventScreen()">Вернуться на мостик</button>
+            </div>
+        </div>
+
+        <!-- SCREEN 5: FINAL ENDING GAME OVER -->
+        <div id="screen-ending" class="screen">
+            <h1 id="ending-title">ФИНАЛ ИСТОРИИ</h1>
+            <div class="ending-text" id="ending-content"></div>
+            <button class="btn" onclick="location.reload()">Начать заново</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- GAME GLOBAL STATE ---
+        let currentDay = 1;
+        let wins = 0;
+        let losses = 0;
+        let selectedAgents = [];
+        let eventPool = [];
+        let morokhAbsentDays = 0;
+
+        // --- AGENTS DATABASE ---
+        const agents = {
+            alex: {
+                id: 'alex', name: 'Алекс', baseToughness: 7, mood: 7, vibe: 0, active: true, isHidden: false,
+                avatar: 'https://i.postimg.cc/Yq2ZzFzr/Aleks.png', quote: 'Si vis pacem, para bellum / Хочешь мира — готовься к войне.',
+                calcVibe: (team) => (team.includes('stacy') || team.includes('jool') || team.includes('russell')) ? 1 : 0,
+                onBench: (a) => { a.mood -= 1; }, onLoss: (a) => { a.mood -= 2; }
+            },
+            jool: {
+                id: 'jool', name: 'Джул', baseToughness: 8, mood: 8, vibe: 0, active: true, isHidden: false,
+                avatar: 'https://i.postimg.cc/J47v5X5t/Dzuli.png', quote: 'In vino veritas, in iustitia virtus / Истина в вине, сила в справедливости.',
+                calcVibe: (team) => {
+                    let v = 0;
+                    if(team.includes('stacy')) v += 2;
+                    if(team.includes('sandra')) v -= 1;
+                    return v;
+                },
+                onBench: (a) => { a.mood -= 3; }, onLoss: (a) => { a.mood -= 1; }
+            },
+            stacy: {
+                id: 'stacy', name: 'Стейси', baseToughness: 8, mood: 7, vibe: 0, active: true, isHidden: false,
+                avatar: 'https://i.postimg.cc/VL7TGNKf/Stejsi.png', quote: 'Dum vivimus, vivamus / Пока живем — давайте жить на полную.',
+                calcVibe: (team) => {
+                    let v = 0;
+                    if(team.includes('alex') || team.includes('jool')) v += 1;
+                    if(team.includes('sandra')) v -= 2;
+                    return v;
+                },
+                onBench: (a) => { a.mood -= 2; }, onLoss: (a) => { a.mood -= 1; }
+            },
+            russell: {
+                id: 'russell', name: 'Рассел', baseToughness: 6, mood: 8, vibe: 0, active: true, isHidden: false,
+                avatar: 'https://i.postimg.cc/FsF8VSV7/Rassel.png', quote: 'Facta non verba / Дела, а не слова.',
+                calcVibe: (team) => {
+                    let v = 0;
+                    if(team.includes('alex') || team.includes('romeo')) v += 1;
+                    if(team.includes('morokh')) v -= 1;
+                    return v;
+                },
+                onBench: (a) => { a.mood -= 1; }, onLoss: (a) => { a.mood -= 2; }
+            },
+            morokh: {
+                id: 'morokh', name: 'Морох', baseToughness: 10, mood: 9, vibe: 0, active: true, isHidden: false,
+                avatar: 'https://i.postimg.cc/8Pk9mvmF/Moroh.png', quote: 'Per aspera ad astra / Через тернии к звёздам.', quoteRu: 'Через тернии к звездам.',
+                calcVibe: (team) => 0,
+                onBench: (a) => { a.mood -= 1; }, onLoss: (a) => { a.mood -= 1; }
+            },
+            sandra: {
+                id: 'sandra', name: 'Сандра', baseToughness: 7, mood: 7, vibe: 0, active: true, isHidden: false,
+                avatar: 'https://i.postimg.cc/SNQ3f9fY/Sasa.png', quote: 'Odi et amo / Ненавижу и люблю.',
+                calcVibe: (team) => {
+                    let v = 0;
+                    if(team.includes('eileen') || team.includes('stacy')) v += 1;
+                    if(team.includes('jool')) v -= 1;
+                    return v;
+                },
+                onBench: (a) => { a.mood -= 3; }, onLoss: (a) => { a.mood -= 2; }
+            },
+            romeo: {
+                id: 'romeo', name: 'Ромео', baseToughness: 5, mood: 7, vibe: 0, active: true, isHidden: false,
+                avatar: 'https://i.postimg.cc/656gfZfq/Romeo.png', quote: 'Amor vincit omnia / Любовь побеждает всё.', quoteRu: 'Любовь побеждает всё.',
+                calcVibe: (team) => {
+                    let v = 0;
+                    if(team.includes('jool')) v += 2;
+                    if(team.includes('andrew_f')) v -= 2;
+                    return v;
+                },
+                onBench: (a) => { a.mood -= 1; }, onLoss: (a) => { a.mood -= 2; }
+            },
+            eileen: {
+                id: 'eileen', name: 'Эйлин', baseToughness: 6, mood: 7, vibe: 0, active: true, isHidden: false,
+                avatar: 'https://i.postimg.cc/L8yMdTvt/Ejlin.png', quote: 'Somnia vera sunt / Сны сбываются наяву.',
+                calcVibe: (team) => {
+                    let v = 0;
+                    if(team.includes('alex')) v += 1;
+                    if(team.includes('morokh')) v -= 1;
+                    return v;
+                },
+                onBench: (a) => { a.mood -= 1; }, onLoss: (a) => { a.mood -= 1; }
+            },
+            andrew_f: {
+                id: 'andrew_f', name: 'Эндрю Ф', baseToughness: 6, mood: 8, vibe: 0, active: true, isHidden: false,
+                avatar: 'https://i.postimg.cc/cLDNqmTm/Endou-F.png', quote: 'Suum cuique / Без лишнего шума.', quoteRu: 'Каждому свое.',
+                calcVibe: (team) => {
+                    let v = 0;
+                    if(team.includes('eileen')) v += 2;
+                    if(team.includes('romeo')) v -= 1;
+                    return v;
+                },
+                onBench: (a) => { a.mood -= 1; }, onLoss: (a) => { a.mood -= 1; }
+            },
+            // SECRET CHARACTERS
+            anna: {
+                id: 'anna', name: 'Анна', baseToughness: 4, mood: 10, vibe: 0, active: false, isHidden: true,
+                avatar: 'https://i.postimg.cc/SxZp0rVC/An_ka.png', quote: 'Aeterna amicitia / Вечная, искренняя дружба.',
+                calcVibe: (team) => team.includes('romeo') ? 2 : 0,
+                onBench: (a) => { a.mood -= 1; }, onLoss: (a) => { a.mood -= 3; }
+            },
+            kucher: {
+                id: 'kucher', name: 'Кучер Бой', baseToughness: 4, mood: 10, vibe: 0, active: false, isHidden: true,
+                avatar: 'https://i.postimg.cc/g2MP9D4v/Romka.png', quote: 'Fortuna favet fortibus! / Удача всегда любит смелых!',
+                calcVibe: (team) => {
+                    let v = 0;
+                    if(team.includes('alex')) v += 2;
+                    if(team.includes('russell')) v += 2;
+                    return v;
+                },
+                onBench: (a) => { a.mood -= 1; }, onLoss: (a) => { a.mood -= 1; }
+            },
+            mashu: {
+                id: 'mashu', name: 'Мащукидзе', baseToughness: 9, mood: 10, vibe: 0, active: false, isHidden: true,
+                avatar: 'https://i.postimg.cc/qvmdfLQ2/Vfoer.png', quote: 'Veni, vidi, vici / Пришел, увидел, победил.',
+                calcVibe: (team) => 0,
+                onBench: (a) => { a.mood -= 3; }, onLoss: (a) => { a.mood -= 4; }
+            },
+            KotQuar: {
+                id: 'KotQuar', name: 'КотКуар', baseToughness: 1, mood: 10, vibe: 0, active: false, isHidden: true,
+                avatar: 'https://i.postimg.cc/4x8TC5w9/df.png', quote: 'Nihil habeo, nihil timeo / Ничего не имею, ничего не боюсь.',
+                calcVibe: (team) => {
+                    let v = 0;
+                    if(team.includes('eileen')) v += 2;
+                    if(team.includes('alex')) v += 2;
+                    return v;
+                },
+                onBench: (a) => { a.mood -= 1; }, onLoss: (a) => { a.mood -= 4; }
+            }
+        };
+
+        // Mission challenge targets for each day
+        const missionThresholds = { 1: 28, 2: 32, 3: 31, 4: 34, 5: 36, 6: 38, 7: 40, 8: 42, 9: 41, 10: 45 };
+
+        // --- AUDIO ENGINE (DEEP SPACE DETUNED AMBIENT DRONE) ---
+let audioCtx = null;
+let audioInterval = null;
+let isAudioPlaying = false; 
+
+function initAudio() {
+    if (audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    // Мрачные низкочастотные ноты (Суб-бас и глубокий минор)
+    let darkNotes = [55.00, 65.41, 73.42, 82.41, 110.00]; 
+    
+    // 1. ПОСТОЯННЫЙ КЛИМАТИЧЕСКИЙ ГУЛ (Фоновый эмбиент корабля / шлюза)
+    try {
+        let baseDrone = audioCtx.createOscillator();
+        let droneGain = audioCtx.createGain();
+        let droneFilter = audioCtx.createBiquadFilter();
+        
+        baseDrone.type = 'sine'; // Чистая мягкая волна для создания вибрации
+        baseDrone.frequency.setValueAtTime(48.00, audioCtx.currentTime); // 48 Гц — тяжелый низкий гул
+        
+        droneFilter.type = 'lowpass';
+        droneFilter.frequency.setValueAtTime(100, audioCtx.currentTime); // Срезаем всё, оставляя только давление
+        
+        droneGain.gain.setValueAtTime(0.06, audioCtx.currentTime); // Комфортная громкость фона
+        
+        baseDrone.connect(droneFilter);
+        droneFilter.connect(droneGain);
+        droneGain.connect(audioCtx.destination);
+        baseDrone.start();
+    } catch(e) { console.error("Drone failed", e); }
+
+    // 2. РАСТЯНУТЫЕ, ТОСКЛИВЫЕ ИМПУЛЬСЫ (Редкие капли меланхолии)
+    audioInterval = setInterval(() => {
+        if (!isAudioPlaying) return;
+        try {
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            let filter = audioCtx.createBiquadFilter();
+
+            osc.type = 'triangle'; // Треугольная волна — глухая, глубокая, не пищащая
+            let freq = darkNotes[Math.floor(Math.random() * darkNotes.length)];
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            
+            // Настоящая растянутость: медленная атака и очень долгое угасание
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.04, audioCtx.currentTime + 1.2); // Плавное появление целую секунду
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 4.2); // Угасание больше 4 секунд!
+
+            // Фильтр делает звук глухим, будто он доносится через толстую обшивку
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(180, audioCtx.currentTime); 
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 4.5);
+        } catch(e) {}
+    }, 4000); // Каждая нота звучит раз в 4 секунды — максимально неторопливый темп
+}
+
+// АВТОЗАПУСК: Ловим любое первое взаимодействие игрока с интерфейсом
+function handleFirstInteraction() {
+    if (!audioCtx) {
+        initAudio();
+    }
+    isAudioPlaying = true;
+    if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+    
+    // Синхронизируем состояние визуальной кнопки, если она есть
+    let btn = document.getElementById('audio-toggle');
+    if (btn) btn.innerText = "🎵 КРАФТ-СИНТ: ВКЛ";
+    
+    // Удаляем глобальные слушатели, чтобы они не срабатывали при каждом последующем клике
+    document.removeEventListener('click', handleFirstInteraction);
+    document.removeEventListener('keydown', handleFirstInteraction);
+}
+
+// Навешиваем скрытые триггеры автозапуска на документ
+document.addEventListener('click', handleFirstInteraction);
+document.addEventListener('keydown', handleFirstInteraction);
+
+// Функция ручного переключения (для кнопки в углу экрана, если игрок захочет замутить)
+function toggleAudio() {
+    if (!audioCtx) initAudio();
+    isAudioPlaying = !isAudioPlaying;
+    
+    if (isAudioPlaying) {
+        audioCtx.resume();
+    } else {
+        audioCtx.suspend(); // Полностью усыпляем звуковой движок, убирая гул
+    }
+    
+    let btn = document.getElementById('audio-toggle');
+    if (btn) btn.innerText = isAudioPlaying ? "🎵 КРАФТ-СИНТ: ВКЛ" : "🎵 КРАФТ-СИНТ: ВЫКЛ";
+}
+
+        // --- HELPER FUNCTIONS ---
+        function getMoodEmoji(moodValue) {
+            if (moodValue >= 9) return '👑';
+            if (moodValue >= 6) return '😄';
+            if (moodValue >= 4) return '🙂';
+            if (moodValue >= 2) return '😐';
+            if (moodValue > 0) return '🙁';
+            return '💀';
+        }
+
+        function changeScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            window.scrollTo(0,0);
+        }
+
+        // --- GAME FLOW LOGIC ---
+        function startGame() {
+            initEvents();
+            changeScreen('screen-roster');
+            renderRoster();
+        }
+
+        function renderRoster() {
+            const container = document.getElementById('roster-container');
+            container.innerHTML = '';
+            
+            // Romeo university condition logic
+            const isRomeoAbsent = (currentDay === 3 || currentDay === 6 || currentDay === 9);
+            
+            let availableCount = 0;
+
+            for (let key in agents) {
+                let agent = agents[key];
+                if (!agent.active || agent.isHidden) continue;
+
+                let card = document.createElement('div');
+                card.className = 'agent-card';
+                
+                let isDead = agent.mood <= 0;
+                let isAbsent = isDead || (key === 'romeo' && isRomeoAbsent) || (key === 'morokh' && morokhAbsentDays > 0);
+
+                if (isAbsent) {
+                    card.classList.add('absent');
+                } else {
+                    availableCount++;
+                }
+
+                if (selectedAgents.includes(key)) {
+                    card.classList.add('selected');
+                }
+
+                // Recalculate vibe if selected to display dynamically
+                let displayVibe = agent.calcVibe(selectedAgents);
+
+                card.innerHTML = `
+                    <img src="${agent.avatar}" class="agent-avatar" alt="${agent.name}">
+                    <div class="agent-name">${agent.name} ${isDead ? '[УШЕЛ]' : (key === 'romeo' && isRomeoAbsent ? '[ДИПЛОМ]' : '')}</div>
+                    <div class="agent-quote" title="${agent.quoteRu}">"${agent.quote}"</div>
+                    <div class="agent-stats">
+                        <div>Настрой: ${getMoodEmoji(agent.mood)}</div>
+                        <div>Вайб: <span style="color:${displayVibe >= 0 ? 'var(--color-primary)' : 'var(--color-danger)'}">${displayVibe >= 0 ? '+' : ''}${displayVibe}</span></div>
+                    </div>
+                `;
+
+                if (!isAbsent) {
+                    card.onclick = () => toggleAgentSelection(key);
+                }
+
+                container.appendChild(card);
+            }
+
+            document.getElementById('hud-day').innerText = currentDay;
+            document.getElementById('hud-wins').innerText = wins;
+            document.getElementById('hud-losses').innerText = losses;
+            document.getElementById('hud-selected-count').innerText = selectedAgents.length;
+
+            // Strict check for instant total defeat condition
+            if (availableCount < 5 && selectedAgents.length < availableCount) {
+                triggerGameOver("Катастрофическая нехватка кадров! Из-за психологических травм и внешних обстоятельств у вас осталось менее 5 дееспособных агентов. Некому держать оборону Омега-Земли...");
+                return;
+            }
+
+            document.getElementById('launch-mission-btn').disabled = (selectedAgents.length !== 5);
+        }
+
+        function toggleAgentSelection(key) {
+            if (selectedAgents.includes(key)) {
+                selectedAgents = selectedAgents.filter(k => k !== key);
+            } else {
+                if (selectedAgents.length < 5) {
+                    selectedAgents.push(key);
+                }
+            }
+            renderRoster();
+        }
+
+        // --- PROCESSING MISSIONS ---
+        function processMission() {
+            let totalToughness = 0;
+            let reportDetails = "";
+
+            // Evaluate current team synergy performance values
+            selectedAgents.forEach(key => {
+                let agent = agents[key];
+                let dynamicVibe = agent.calcVibe(selectedAgents);
+                let effectivePower = agent.baseToughness + dynamicVibe;
+                totalToughness += effectivePower;
+
+                const descriptorsHigh=['действовал как опора всего отряда','демонстрировал пугающую эффективность','брал инициативу на себя'];
+const descriptorsMid=['уверенно держал позицию','работал без серьёзных ошибок','оставался полезным на протяжении операции'];
+const descriptorsLow=['выглядел уставшим','действовал осторожно','заметно нервничал под давлением'];
+let phrase = effectivePower>=10 ? descriptorsHigh[Math.floor(Math.random()*descriptorsHigh.length)] :
+            effectivePower>=7 ? descriptorsMid[Math.floor(Math.random()*descriptorsMid.length)] :
+            descriptorsLow[Math.floor(Math.random()*descriptorsLow.length)];
+reportDetails += `• **${agent.name}** ${phrase}.\n`;
+            });
+
+            let threshold = missionThresholds[currentDay];
+            let isWin = totalToughness >= threshold;
+
+            let reportMainText = "";
+            let imgUrl = "";
+
+            if (isWin) {
+                wins++;
+                imgUrl = "https://i.postimg.cc/cLz5M5FJ/Win.jpg";
+                reportMainText = `### ДЕНЬ ${currentDay}: ПОБЕДА НАД РАЗЛОМОМ! 🎉\n\nШтурмовая группа успешно зачистила квадрат Радианитового склада! Натиск захватчиков с Омега-Земли полностью отбит. Наш штаб празднует локальный триумф!\n\n**Суммарная жесткость отряда:** ${totalToughness} (Требовалось: ${threshold})\n\n`;
+                
+                // Active participants get minor morale boost for winning
+                selectedAgents.forEach(k => {
+                    agents[k].mood = Math.min(10, agents[k].mood + 1);
+                });
+            } else {
+                losses++;
+                imgUrl = "https://i.postimg.cc/2StXFX0j/Lose.jpg";
+                reportMainText = `### ДЕНЬ ${currentDay}: КРИТИЧЕСКОЕ ПОРАЖЕНИЕ! 💥\n\nЛиния фронта прорвана. Захватчики Омега-Земли обошли фланги и подорвали хранилище. Отряду пришлось хаотично отступать под яростным огнем противника.\n\n**Суммарная жесткость отряда:** ${totalToughness} (Требовалось: ${threshold})\n\n`;
+                
+                selectedAgents.forEach(k => {
+                    agents[k].onLoss(agents[k]);
+                });
+            }
+
+            // Apply bench penalties to all other active but non-selected agents
+            for (let key in agents) {
+                if (agents[key].active && !agents[key].isHidden && !selectedAgents.includes(key)) {
+                    // Exclude Romeo if he was doing exam
+                    if (!(key === 'romeo' && (currentDay === 3 || currentDay === 6 || currentDay === 9))) {
+                        agents[key].onBench(agents[key]);
+                    }
+                }
+            }
+
+            // Procedural generation of individual performance feedback based on personalities
+            reportMainText += "#### ЛОГИ ЭМОЦИОНАЛЬНОГО СОСТОЯНИЯ:\n" + reportDetails + "\n";
+            reportMainText += "#### РЕЗУЛЬТАТЫ СТЫЧЕК И РЕАКЦИИ:\n";
+            
+            selectedAgents.forEach(k => {
+                let a = agents[k];
+                if (isWin) {
+                    if (k === 'alex') reportMainText += `  📢 Алекс хрипло орал в рацию, координируя огонь. Команда за ним как за каменной стеной!\n`;
+                    if (k === 'jool') reportMainText += `  🍾 Джул сделала глоток из фляги, выдала трехэтажный мат и в соло разнесла авангард врага!\n`;
+                    if (k === 'morokh') reportMainText += `  ⚡ Морох выдал безумный мувмент, затащив мертвый раунд без единого стона!\n`;
+                    if (k === 'russell') reportMainText += `  🤫 Рассел молча ставил идеальные ван-тапы, игнорируя чат.\n`;
+                } else {
+                    if (k === 'alex') reportMainText += `  🤬 Алекс дико ворчит и обвиняет всех в бездарности, его настрой заметно упал.\n`;
+                    if (k === 'sandra') reportMainText += `  🙄 Сандра душнит и жалуется на кривые тайминги и токсичную атмосферу.\n`;
+                    if (k === 'romeo') reportMainText += `  💔 Ромео расстроен, его романтический настрой разбился об осколки Омега-гранат.\n`;
+                }
+            });
+
+            // Keep track of dead characters immediately
+            for (let key in agents) {
+                if (agents[key].active && agents[key].mood <= 0) {
+                    agents[key].active = false;
+                    reportMainText += `\n❌ **ВНИМАНИЕ:** Агент **${agents[key].name}** полностью деморализован и навсегда ПОКИНУЛ команду!`;
+                }
+            }
+
+            document.getElementById('report-img').src = imgUrl;
+            document.getElementById('report-content').innerText = reportMainText;
+            changeScreen('screen-report');
+        }
+
+        function nextStepAfterMission() {
+            selectedAgents = []; // Reset deployment picks
+
+            // Check Special Unplanned Character Recruitment Triggers BEFORE next main round setup
+            if (currentDay === 5 && agents.romeo.mood >= 10 && losses === 0 && !agents.anna.active) {
+                triggerSpecialEvent('anna');
+                return;
+            }
+            if (currentDay === 8 && agents.alex.mood >= 10 && agents.russell.mood >= 10 && losses === 0 && !agents.kucher.active) {
+                triggerSpecialEvent('kucher');
+                return;
+            }
+            if (currentDay === 6 && wins === 0 && !agents.mashu.active) {
+                triggerSpecialEvent('mashu');
+                return;
+            }
+            if (currentDay === 7 && agents.eileen.mood >= 10 && !agents.KotQuar.active) {
+                triggerSpecialEvent('KotQuar');
+                return;
+            }
+
+            // Normal sequential bi-daily events checklist execution
+            if (currentDay % 2 === 0) {
+                triggerRandomEvent();
+            } else {
+                advanceDay();
+            }
+        }
+
+        function advanceDay() {
+            if (morokhAbsentDays > 0) {
+                morokhAbsentDays--;
+            }
+            currentDay++;
+            if (currentDay > 10) {
+                evaluateFinalEnding();
+            } else {
+                changeScreen('screen-roster');
+                renderRoster();
+            }
+        }
+
+        // --- EXTRA CUSTOM STORY EVENTS INJECTIONS ---
+        function initEvents() {
+            eventPool = [
+                {
+                    title: "Разговоры об Укрстане 🌍",
+                    desc: "Морох взбешен: Алекс в очередной раз плоско пошутил над трагическим прошлым его уничтоженной родины. На базе назревает кровавая драка.",
+                    choices: [
+                        { text: "Осадить Алекса (Алекс теряет настрой и жесткость)", action: () => { agents.alex.mood -= 2; agents.alex.baseToughness = Math.max(1, agents.alex.baseToughness - 1); return "Вы жестко поставили Алекса на место. Он замкнулся в себе, но конфликт исчерпан."; } },
+                        { text: "Поддержать шутку Алекса (Морох пропадает на 2 дня)", action: () => { agents.morokh.mood -= 3; morokhAbsentDays = 2; return "Вы посмеялись вместе с Алексом. Оскорбленный Морох собрал вещи и ушел в глухой одиночный рейд на две игры."; } },
+                        { text: "Попросить вмешаться Джули (Требуется 100% настроя Джули)", action: () => {
+                            if(agents.jool.mood >= 10) { return "Джули заходит в комнату, громко ругается матом, наливает обоим по стопке, и конфликт моментально угасает!"; }
+                            else { agents.morokh.mood -= 2; agents.alex.mood -= 2; return "Джули сейчас не в духе, чтобы мирить парней. Ее попытка привела лишь к еще большему ору и взаимным обидам."; }
+                        }},
+                        { text: "Попросить вмешаться Сандру", action: () => {
+                            if(agents.sandra.mood >= 10) { agents.morokh.mood -= 1; return "Сандра начинает долго и нудно зачитывать устав базы. Морох вздыхает и уходит, получив минимальный урон по эго."; }
+                            else { agents.morokh.mood -= 3; agents.alex.mood -= 3; return "Сандра начала душнить настолько токсично, что и Алекс, и Морох объединились против нее, в хлам раздавленные морально."; }
+                        }}
+                    ]
+                },
+                {
+                    title: "Пчёлка и нектар 🍷",
+                    desc: "Джули поймала мощный кураж и требует отпустить ее на ежегодный загородный фестиваль молодого вина. Ей плевать на радары Омеги.",
+                    choices: [
+                        { text: "Отпустить Джули (Настрой на максимум, но жесткость падает)", action: () => { agents.jool.mood = 10; agents.jool.baseToughness = Math.max(2, agents.jool.baseToughness - 3); return "Джули уезжает в трип и возвращается абсолютно счастливой, но с ужасным похмельем и трясущимися руками."; } },
+                        { text: "Запретить ей выезд из бункера", action: () => { agents.jool.mood -= 3; return "Вы заперли Джули в каюте. Она яростно курит в вентиляцию и шлет вас к черту."; } },
+                        { text: "Отправить Стейси уладить вопрос (Нужен настрой Стейси ≥8)", action: () => {
+                            if(agents.stacy.mood >= 8) {
+                                if(losses === 0) { return "Стейси договаривается с Джули выпить прямо на базе. Никаких дебафов, идеальный баланс сохранен!"; }
+                                else { agents.jool.baseToughness = Math.max(1, agents.jool.baseToughness - 1); return "Стейси немного успокаивает подругу. Джули выпивает, но получает лишь легкий штраф к концентрации."; }
+                            } else { agents.jool.mood -= 2; return "Стейси сама в депрессии и ничем не смогла помочь."; }
+                        }}
+                    ]
+                },
+                {
+                    title: "Злой Ромео 🤬",
+                    desc: "Обычно интеллигентный Ромео внезапно сорвался и начал вести себя агрессивно по отношению к Джул, обвиняя её в деструктивном поведении.",
+                    choices: [
+                        { text: "Затроллить Ромео всей базой", action: () => { agents.romeo.mood -= 3; return "Ромео покраснел от стыда, забился в угол и ушел читать книги по психоанализу."; } },
+                        { text: "Поддержать Ромео против Джули", action: () => { agents.jool.mood -= 4; return "Джули в шоке от вашего предательства. Она уходит пить в одиночестве."; } },
+                        { text: "Призвать Алекса к порядку (Нужно 100% настроя Алекса и 0 поражений)", action: () => {
+                            if(agents.alex.mood >= 10 && losses === 0) { agents.romeo.mood = Math.min(10, agents.romeo.mood + 2); return "Алекс по-отцовски хлопает Ромео по плечу, улаживая конфликт харизмой лидера."; }
+                            else { return "Алекс проигнорировал вашу просьбу, будучи слишком занятым."; }
+                        }},
+                        { text: "Попросить Рассела включить микрофон (Нужно 100% настроя Рассела)", action: () => {
+                            if(agents.russell.mood >= 10) { agents.romeo.mood = Math.min(10, agents.romeo.mood + 1); agents.jool.mood = Math.min(10, agents.jool.mood + 1); return "Рассел неожиданно заходит в голосовой канал и выдает настолько мудрую базу, что все затыкаются и мирятся."; }
+                            else { return "Рассел молча сидит «без микро», конфликт продолжается."; }
+                        }}
+                    ]
+                },
+                {
+                    title: "Цветы для Эйлин 🌸",
+                    desc: "Эйлин окончательно погрузилась в свои меланхоличные сны, начинает чудить во время планирования и путать карты складов.",
+                    choices: [
+                        { text: "Утешить и подарить цветы (Джули и Стейси это не понравится)", action: () => { agents.eileen.mood = Math.min(10, agents.eileen.mood + 2); agents.jool.mood -= 1; agents.stacy.mood -= 1; return "Эйлин расцвела от внимания, но Джули и Стейси посчитали это фаворитизмом."; } },
+                        { text: "Полностью проигнорировать ее капризы", action: () => { agents.eileen.baseToughness = Math.max(1, agents.eileen.baseToughness - 3); agents.eileen.mood -= 1; return "Эйлин закрылась в себе, полностью потеряв боевую хватку на ближайшие дни."; } },
+                        { text: "Вызвать Алекса для жесткого внушения (Нужна жесткость Алекса > 6)", action: () => {
+                            if(agents.alex.baseToughness > 6) { return "Алекс проводит профессиональный дебрифинг. Эйлин мгновенно берет себя в руки без обид."; }
+                            else { return "Алекс оказался слишком мягок сегодня, никакого эффекта."; }
+                        }},
+                        { text: "Попросить Стейси устроить пижамную вечеринку (100% настрой Стейси)", action: () => {
+                            if(agents.stacy.mood >= 10) { agents.stacy.baseToughness += 2; agents.eileen.baseToughness += 2; return "Девочки устроили дикий рейв в казарме и зарядились невероятной боевой мощью!"; }
+                            else { return "Стейси не в настроении устраивать тусовки."; }
+                        }}
+                    ]
+                },
+                {
+                    title: "Грязная Стейси 🔞",
+                    desc: "Стейси перебрала с крафтовым алкоголем из запасов Рассела и начала дико крыть матом весь командный пункт в общий эфир.",
+                    choices: [
+                        { text: "Жестко запретить ей материться", action: () => { agents.stacy.mood -= 2; return "Стейси обиделась, назвав вас душным генералом."; } },
+                        { text: "Подсказать пару новых забористых ругательств", action: () => { agents.stacy.baseToughness += 2; agents.stacy.mood = Math.min(10, agents.stacy.mood + 1); return "Стейси в восторге от вашего чувства юмора! Она временно на кураже!"; } },
+                        { text: "Попросить Алекса разобраться по уставу (100% настрой Алекса)", action: () => {
+                            if(agents.alex.mood >= 10) { return "Алекс забирает у нее бутылку и отправляет спать. Потерь в статах нет."; }
+                            else { return "Алекс лишь отмахнулся от пьяных криков."; }
+                        }}
+                    ]
+                },
+                // --- ADDING THE 4 EXTRA CUSTOM UNIQUE EVENTS REQUESTED ---
+                {
+                    title: "Радианитовый Гамбит 💎",
+                    desc: "Сканеры зафиксировали утечку энергии на Складе-4. Можно рискнуть и отправить команду на сверхурочную зачистку ради редких технологий.",
+                    choices: [
+                        { text: "Рискнуть (Случайный агент получит +3 к Жесткости, но потеряет настрой)", action: () => {
+                            let keys = Object.keys(agents).filter(k => agents[k].active && !agents[k].isHidden);
+                            let target = keys[Math.floor(Math.random() * keys.length)];
+                            agents[target].baseToughness += 3; agents[target].mood = Math.max(1, agents[target].mood - 2);
+                            return `Агент ${agents[target].name} успешно провел перегрузку реактора. Жесткость увеличена, но нервы на пределе.`;
+                        } },
+                        { text: "Заблокировать сектор от греха подальше", action: () => { return "Вы решили не рисковать кадрами. Все стабильно."; } }
+                    ]
+                },
+                {
+                    title: "Стрим Мащукидзе 🎥",
+                    desc: "По закрытым каналам связи транслируется стрим, где анализируют ошибки вашей координации. В чате сидят агенты Омега-Земли.",
+                    choices: [
+                        { text: "Приказать заблокировать трансляцию (Сандра рада)", action: () => { agents.sandra.mood = Math.min(10, agents.sandra.mood + 1); return "Стрим забанен по IP. Сандра вздыхает с облегчением — никто больше не видит эти токсичные комменты."; } },
+                        { text: "Смотреть вместе с отрядом под пиво", action: () => { agents.jool.mood = Math.min(10, agents.jool.mood + 2); agents.stacy.mood = Math.min(10, agents.stacy.mood + 2); return "Команда отлично посмеялась над хейтерами. Настроение тусовщиков летит вверх!"; } }
+                    ]
+                },
+                {
+                    title: "Посылка из Сибири 📦",
+                    desc: "На имя Алекса пришел огромный деревянный ящик, пахнущий кедром, порохом и соленьями. На коробке маркировка: 'От К.Б.'",
+                    choices: [
+                        { text: "Вскрыть и раздать припасы отряду", action: () => { 
+                            for(let k in agents) { if(agents[k].active) agents[k].mood = Math.min(10, agents[k].mood + 1); }
+                            return "Настоящие сибирские деликатесы подняли боевой дух абсолютно каждому бойцу на базе!"; 
+                        } },
+                        { text: "Конфисковать на склад снабжения", action: () => { agents.alex.mood -= 2; return "Алекс крайне недоволен бюрократией. Из ящика изъяли тушенку."; } }
+                    ]
+                },
+                {
+                    title: "Атака Дронов-Шпионов 🤖",
+                    desc: "Дроны Омеги зависли над тренировочной площадкой. Рассел предлагает сбить их втихую, используя лишь ножи.",
+                    choices: [
+                        { text: "Разрешить Расселу скрытую вылазку", action: () => { agents.russell.baseToughness += 2; return "Рассел бесшумно ликвидировал угрозу. Его уверенность в тактическом превосходстве выросла."; } },
+                        { text: "Объявить общую тревогу и поднять шум", action: () => { agents.morokh.mood = Math.min(10, agents.morokh.mood + 1); return "Морох обожает взрывы! Он с кайфом расстрелял дроны из турели."; } }
+                    ]
+                }
+            ];
+            
+            // Modern array shuffle for random sequence delivery
+            eventPool.sort(() => Math.random() - 0.5);
+        }
+
+        function triggerRandomEvent() {
+            if(eventPool.length === 0) { advanceDay(); return; }
+            let ev = eventPool.pop();
+            
+            document.getElementById('event-description').innerText = `${ev.title}\n\n${ev.desc}`;
+            const box = document.getElementById('event-choices-box');
+            box.innerHTML = '';
+            document.getElementById('event-result-box').style.display = 'none';
+
+            ev.choices.forEach(c => {
+                let btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.innerText = c.text;
+                btn.onclick = () => {
+                    let resultText = c.action();
+                    document.getElementById('event-result-text').innerText = resultText;
+                    document.getElementById('event-result-box').style.style = 'block';
+                    document.getElementById('event-result-box').style.display = 'block';
+                    // Disable choices after pick
+                    box.innerHTML = '';
+                };
+                box.appendChild(btn);
+            });
+
+            changeScreen('screen-event');
+        }
+
+        // --- PROCESSING SPECIAL SECRET UNLOCK EVENTS ---
+        function triggerSpecialEvent(type) {
+            let title = "";
+            let desc = "";
+            let charKey = "";
+
+            if (type === 'anna') {
+                title = "СПЕЦИАЛЬНОЕ СОБЫТИЕ: «Анна» 😇";
+                desc = "На борт нашего командного крейсера прибывает беженка из дальнего разлома. Ромео бледнеет, а затем бросается в слезы — это его пропавшая старшая сестра Анна, которую считали погибшей! Он умоляет включить её в основной боевой ростер.";
+                charKey = 'anna';
+            } else if (type === 'kucher') {
+                title = "СПЕЦИАЛЬНОЕ СОБЫТИЕ: «Пришествие Кучера» 🐻";
+                desc = "В шлюзовую камеру заваливается огромный сибиряк с широченной улыбкой. Алекс и Рассел роняют оружие от удивления — это их лучший старый друг Кучер Бой! Он заявляет, что стрелять по-вашему не умеет, но тактического вайба привез целый вагон.";
+                charKey = 'kucher';
+            } else if (type === 'mashu') {
+                title = "СПЕЦИАЛЬНОЕ СОБЫТИЕ: «Алехандро» 🧠";
+                desc = "Положение критическое, поражения идут одно за другим. Внезапно двери мостика распахиваются, и заходит великий галактический стратег — Мащукидзе. Окинув вас презрительным взглядом, он заявляет: 'Вы все бездари, играющие без монитора. Я пришел вытащить вас из этой помойки и покарать читеров с Омеги.'";
+                charKey = 'mashu';
+            } else if (type === 'KotQuar') {
+                title = "СПЕЦИАЛЬНОЕ СОБЫТИЕ: «Кот в мешке» 🐱";
+                desc = "Эйлин загадочно улыбается и заводит на мостик своего мужа — легендарного оперативника под кодовым именем КотКуар. Он молча ставит на стол ящик холодного элитного пива и заявляет, что готов показать Омега-тварикам, где раки зимуют.";
+                charKey = 'KotQuar';
+            }
+
+            document.getElementById('event-description').innerText = `${title}\n\n${desc}`;
+            const box = document.getElementById('event-choices-box');
+            box.innerHTML = '';
+            document.getElementById('event-result-box').style.display = 'none';
+
+            let b1 = document.createElement('button');
+            b1.className = 'choice-btn';
+            b1.innerText = `Принять агента ${agents[charKey].name} в ряды Кингдом КО`;
+            b1.onclick = () => {
+                agents[charKey].active = true;
+                agents[charKey].isHidden = false;
+                document.getElementById('event-result-text').innerText = `Оперативник ${agents[charKey].name} успешно добавлен в ростер и готов к развертыванию!`;
+                document.getElementById('event-result-box').style.display = 'block';
+                box.innerHTML = '';
+            };
+
+            let b2 = document.createElement('button');
+            b2.className = 'choice-btn';
+            b2.innerText = "Отказать в запросе и отправить обратно";
+            b2.onclick = () => {
+                document.getElementById('event-result-text').innerText = "Вы решили не рисковать стабильностью текущего состава. Капсула отправлена обратно.";
+                document.getElementById('event-result-box').style.display = 'block';
+                box.innerHTML = '';
+            };
+
+            box.appendChild(b1);
+            box.appendChild(b2);
+            changeScreen('screen-event');
+        }
+
+        function closeEventScreen() {
+            advanceDay();
+        }
+
+        function triggerGameOver(reason) {
+            document.getElementById('ending-title').innerText = "КРИТИЧЕСКИЙ СБОЙ СИСТЕМЫ / ЛОКАЛЬНОЕ ПОРАЖЕНИЕ";
+            document.getElementById('ending-content').innerText = `🛑 **КОМАНДИР, ВЫ ДОПУСТИЛИ ОШИБКУ:**\n\n${reason}\n\nАльфа-Земля пала под натиском Омеги. Склады стерты в космическую пыль. Попробуйте еще раз сбалансировать команду более расчетливо.`;
+            changeScreen('screen-ending');
+        }
+
+        // --- PROCEDURAL GENERATION FOR FINAL EPILOGUE (FALLOUT STYLE) ---
+        function evaluateFinalEnding() {
+            let title = "";
+            let text = "";
+
+            if (wins >= 7) {
+                title = "🏆 ВЕЛИКАЯ ПОБЕДА АЛЬФА-ЗЕМЛИ! 🏆";
+                text = `Вы совершили невозможное, Командир! Под вашим чутким руководством 10-дневная осада завершилась полным разгромом сил Омега-Земли. Радианитовые склады в безопасности, энергетический суверенитет восстановлен навсегда! Ваше имя вписано золотыми буквами в историю космоса. ✨\n\n`;
+            } else {
+                title = "💀 ТЕМНЫЕ ВРЕМЕНА АЛЬФА-ЗЕМЛИ 💀";
+                text = `Война завершена, но её итоги неутешительны. Вам удалось удержать лишь малую часть секторов (Побед: ${wins} из 10). Омега-Земля истощила наши ресурсы, и человечество погружается в неоновое рабство и веерные отключения цивилизации...\n\n`;
+            }
+
+            text += "### СУДЬБЫ ВАШИХ ОПЕРАТИВНИКОВ:\n\n";
+
+            // Procedural generation blocks based on surviving state
+            // ALEX
+            if (agents.alex.mood <= 0) {
+                text += "• **Алекс:** Сломленный вашими тактическими решениями, ушел в отставку. Говорят, его видели в барах на окраине галактики, где он все так же ворчит на прохожих. 🍺\n";
+            } else {
+                text += `• **Алекс:** Выжил до конца кампании с настроем (${getMoodEmoji(agents.alex.mood)}). Он официально назначен новым Верховным Главнокомандующим штурмовых сил Альфа-Земли. Продолжает рвать жопу за команду! 🎖️\n`;
+            }
+
+            // JOOL
+            if (agents.jool.mood <= 0) {
+                text += "• **Джул:** Пропила остатки оборудования и дезертировала, разочаровавшись в руководстве. 🌌\n";
+            } else {
+                text += `• **Джул:** Оставшись в составе, устроила самую громкую победную пьянку в истории вселенной. Её матерные тосты теперь цитируют курсанты академий. 🍾\n`;
+            }
+
+            // ROMEO
+            if (agents.romeo.active && agents.romeo.mood >= 8) {
+                text += "• **Ромео:** БЛИСТАТЕЛЬНЫЙ ФИНАЛ! Ромео не только выжил, но и благодаря вашей заботе защитил диплом в университете на наивысший балл! Теперь он дипломированный ученый-радианитчик. 🎓❤️\n";
+            } else if (agents.romeo.active) {
+                text += "• **Ромео:** Парень остался в живых, но из-за вечного стресса и низкого настроя полностью завалил защиту диплома, уйдя в глубокую депрессию. 📑💔\n";
+            }
+
+            // MOROKH
+            if (agents.morokh.active) {
+                text += `• **Морох:** Сумасшедший тащер до самого конца подтверждал статус неостановимой машины. На полученные репарации он начал отстраивать свою разрушенную родину. 🏗️🔥\n`;
+            }
+
+            // SECRET RECRUITS CHECK IN ENDINGS
+            if (agents.anna.active && agents.anna.mood > 5) {
+                text += "• **Анна:** Воссоединившись с братом, привнесла в команду каплю искреннего тепла, удерживая Ромео от глупостей.\n";
+            }
+            if (agents.kucher.active) {
+                text += "• **Кучер Бой:** Его сибирские анекдоты про Мороха спасли атмосферу на базе в самые темные ночи. Музыкальный вайб вечен!\n";
+            }
+            if (agents.KotQuar.active) {
+                text += "• **КотКуар:** Проявил себя как самый скрытный и опасный агент, усыпляя бдительность Омеги своим мурлыканьем перед точным выстрелом. 🐱🎯\n";
+            }
+
+            document.getElementById('ending-title').innerText = title;
+            document.getElementById('ending-content').innerText = text;
+            changeScreen('screen-ending');
+        }
+    </script>
+</body>
+</html>
